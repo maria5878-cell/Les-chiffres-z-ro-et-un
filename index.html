@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Jeu de Nombres - Mia</title>
+    <style>
+        body { text-align: center; font-family: 'Arial', sans-serif; background-color: #f0f8ff; margin: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        button { padding: 20px 40px; font-size: 24px; background-color: #ffcc00; border: none; border-radius: 15px; cursor: pointer; color: white; font-weight: bold; margin-top: 20px; }
+        .grid { display: none; grid-template-columns: repeat(2, 1fr); gap: 20px; width: 80vw; max-width: 500px; }
+        .card { aspect-ratio: 1 / 1; background: #ff6347; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 0px; cursor: pointer; color: white; border: 5px solid #fff; box-shadow: 0 5px 10px rgba(0,0,0,0.1); }
+        .card.revealed { background: white; color: #333; font-size: 70px; border-color: #ffcc00; }
+        .matched { background: #90ee90 !important; cursor: default; }
+        #winScreen { display: none; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="startScreen">
+        <h1>Bienvenue !</h1>
+        <button onclick="startGame()">Jouer</button>
+    </div>
+
+    <div class="grid" id="gameBoard"></div>
+    
+    <div id="winScreen">
+        <h2>Bravo !</h2>
+        <button onclick="location.reload()">Rejouer</button>
+    </div>
+
+    <script>
+        // الكروت: 0 مع كارت فارغ، 1 مع كارت الليمونة
+        const items = [
+            {id: '0', content: '0'}, 
+            {id: '1', content: '1'}, 
+            {id: '0', content: ''}, 
+            {id: '1', content: '🍋'}
+        ];
+        
+        let flippedCards = [];
+        let canFlip = true;
+        let matchedPairs = 0;
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            const board = document.getElementById('gameBoard');
+            board.style.display = 'grid';
+            items.sort(() => Math.random() - 0.5);
+            
+            board.innerHTML = '';
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.id = item.id;
+                card.dataset.content = item.content === '' ? 'vide' : item.content;
+                card.innerHTML = item.content;
+                card.onclick = () => flipCard(card);
+                board.appendChild(card);
+            });
+        }
+
+        function speak(text) {
+            window.speechSynthesis.cancel(); 
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'fr-FR';
+            window.speechSynthesis.speak(msg);
+        }
+
+        function flipCard(card) {
+            if (!canFlip || card.classList.contains('revealed') || flippedCards.length >= 2) return;
+            
+            card.classList.add('revealed');
+            flippedCards.push(card);
+            
+            // نطق فوري للمحتوى
+            let soundText = card.dataset.id === '0' ? 'Zéro' : 'Un';
+            if (card.dataset.content === '🍋') soundText = 'Un citron';
+            if (card.dataset.content === 'vide') soundText = 'Zéro';
+            speak(soundText);
+
+            if (flippedCards.length === 2) {
+                canFlip = false;
+                setTimeout(checkMatch, 500);
+            }
+        }
+
+        function checkMatch() {
+            const [c1, c2] = flippedCards;
+            if (c1.dataset.id === c2.dataset.id) {
+                c1.classList.add('matched');
+                c2.classList.add('matched');
+                speak('Bravo ! Excellent !');
+                matchedPairs++;
+                if (matchedPairs === 2) document.getElementById('winScreen').style.display = 'block';
+            } else {
+                c1.classList.remove('revealed');
+                c2.classList.remove('revealed');
+            }
+            flippedCards = [];
+            canFlip = true;
+        }
+    </script>
+</body>
+</html>
